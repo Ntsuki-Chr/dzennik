@@ -14,6 +14,25 @@ jobs:
       - name: Unpack project
         run: unzip -q "$(ls *.zip | head -1)" -d proj
 
+      - name: Write config
+        env:
+          S_URL: ${{ secrets.SUPABASE_URL }}
+          S_KEY: ${{ secrets.SUPABASE_KEY }}
+          S_TG: ${{ secrets.TELEGRAM_URL }}
+        run: |
+          U=$(printf '%s' "$S_URL" | tr -d '[:space:]')
+          K=$(printf '%s' "$S_KEY" | tr -d '[:space:]')
+          T=$(printf '%s' "$S_TG" | tr -d '[:space:]')
+          cat > proj/app/src/main/java/com/nagiev/diary/Config.kt <<EOT
+          package com.nagiev.diary
+
+          object Config {
+              const val SUPABASE_URL = "$U"
+              const val SUPABASE_KEY = "$K"
+              const val TELEGRAM_URL = "$T"
+          }
+          EOT
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,10 +44,6 @@ jobs:
 
       - name: Build debug APK
         working-directory: proj
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          TELEGRAM_URL: ${{ secrets.TELEGRAM_URL }}
         run: gradle assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
