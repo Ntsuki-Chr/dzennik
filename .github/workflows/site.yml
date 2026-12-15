@@ -1,0 +1,50 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: unzip -q "$(ls *.zip | head -1)" -d proj
+
+      - name: Prepare site
+        env:
+          S_URL: ${{ secrets.SUPABASE_URL }}
+          S_KEY: ${{ secrets.SUPABASE_KEY }}
+          S_TG: ${{ secrets.TELEGRAM_URL }}
+        run: |
+          mkdir site
+          cp proj/web/index.html site/index.html
+          U=$(printf '%s' "$S_URL" | tr -d '[:space:]')
+          K=$(printf '%s' "$S_KEY" | tr -d '[:space:]')
+          T=$(printf '%s' "$S_TG" | tr -d '[:space:]')
+          sed -i "s|__SUPABASE_URL__|$U|g; s|__SUPABASE_KEY__|$K|g; s|__TELEGRAM_URL__|$T|g" site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        
